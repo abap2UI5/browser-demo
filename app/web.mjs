@@ -12,8 +12,8 @@ import pins from "../ci/pins.json";
 // 1. initialize the transpiled ABAP backend (sql.js database + abap runtime)
 // 2. route fetch() calls addressed to this page into the transpiled backend
 // 3. GET the frontend HTML from the backend (z2ui5_cl_ui5_http_handler->_http_get,
-//    the same page a real server serves, including the sap.ui.require.preload
-//    of the complete current UI5 frontend) and document.write it.
+//    the same page a real server serves) and document.write it. The page
+//    loads the frontend bundle, which the script override below answers.
 // This way the webpacked demo always runs the frontend version embedded in
 // the pinned backend (@abap2ui5/node-runtime in package.json) - no static
 // frontend copy to keep up to date.
@@ -143,6 +143,40 @@ function isBackendUrl(input) {
 globalThis.fetch = (input, options) =>
   isBackendUrl(input) ? backendFetch(input, options) : nativeFetch(input, options);
 
+// ---- script override: the frontend's bundles come from the backend too ----
+// Since abap2UI5 1.152 the page no longer carries the frontend. It loads it,
+// the developer tools and the custom controls from its own URL with
+// ?z2ui5-bundle=..., as <script src>, which the fetch override never sees: the
+// static server answers index.html there and the page reports "no abap2UI5
+// frontend". So a script source addressed to this page is read from the
+// transpiled backend and handed to the element as a blob.
+const scriptSrc = Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype, "src");
+Object.defineProperty(HTMLScriptElement.prototype, "src", {
+  ...scriptSrc,
+  set(value) {
+    if (!isBackendUrl(String(value))) {
+      scriptSrc.set.call(this, value);
+      return;
+    }
+    // an element without src waits, also when it is in the document already
+    backendFetch(new URL(value, window.location.href).href)
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error("backend GET " + value + " failed with status " + response.status);
+        }
+        const url = URL.createObjectURL(new Blob([await response.arrayBuffer()], {type: "text/javascript"}));
+        const revoke = () => URL.revokeObjectURL(url);
+        this.addEventListener("load", revoke, {once: true});
+        this.addEventListener("error", revoke, {once: true});
+        scriptSrc.set.call(this, url);
+      })
+      .catch((error) => {
+        console.error(error);
+        this.dispatchEvent(new Event("error"));
+      });
+  },
+});
+
 // ---- boot: GET the frontend from the transpiled backend, replace the document ----
 try {
   console.log("abap2UI5: backend initialized, booting frontend");
@@ -157,6 +191,10 @@ try {
   // block the already-running wasm/eval-based runtime, without adding any
   // protection - there is no network backend in this demo. Strip it.
   html = html.replace(/<meta http-equiv="Content-Security-Policy"[\s\S]*?\/>/i, "");
+
+  // The page announces its bundle with <link rel="preload">, which would
+  // fetch it from the static server - see the script override above.
+  html = html.replace(/<link\b[^>]*\bz2ui5-bundle=[^>]*>/gi, "");
 
   // UI5's ResizeHandler (and only it) still registers a window "unload"
   // listener, which Chrome's unload deprecation rejects with a console

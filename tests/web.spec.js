@@ -11,24 +11,16 @@ const { test, expect } = require('@playwright/test');
 // transpiled backend, so it may not return view XML even though the
 // roundtrip itself succeeds.
 
-// The frontend state of the page's component. Read through UI5's component
-// registry, because there is no page-wide handle any more: abap2UI5 dropped
-// the window.z2ui5 global on 2026-09-22 and moved the state onto a context
-// per z2ui5.Component (core/Context.js), which Component.init also hangs on
-// the component as `ctx`. Probing the old global timed out on a page that
-// had booted fine - the smoke went red for its own probe, not for the page.
-// "container-z2ui5" is the id ComponentSupport gives the component of the
-// backend GET page: its settings id "z2ui5", prefixed with the container's
-// data-id "container" (z2ui5_cl_ui5_http_handler=>_http_get) - the same id
-// upstream's own e2e specs read. getComponentById exists since UI5 1.120,
-// the deprecated get( ) before it.
+// The frontend state of the page's app. Read through UI5's component
+// registry, because there is no page-wide handle: the state hangs on a
+// context per z2ui5.Component (core/Context.js), as `ctx`. Since abap2UI5
+// 1.152 the page has two of them - its own, which only embeds, and the
+// embedded one (with a generated id), which carries the state - so the one
+// with a state is looked for, not an id. ComponentRegistry exists since UI5
+// 1.120; ci/pins.json pins a newer one.
 function frontendState() {
-  const Component = window["sap"]?.ui?.require?.("sap/ui/core/Component");
-  if (!Component) return undefined;
-  const component = Component.getComponentById
-    ? Component.getComponentById("container-z2ui5")
-    : Component.get("container-z2ui5");
-  return component?.ctx?.state;
+  const registry = window["sap"]?.ui?.require?.("sap/ui/core/ComponentRegistry");
+  return registry?.filter((component) => !!component.ctx?.state)[0]?.ctx.state;
 }
 
 test('webpack build boots the backend-served frontend', async ({ page }) => {
@@ -40,13 +32,16 @@ test('webpack build boots the backend-served frontend', async ({ page }) => {
   // (works without the UI5 CDN - pure in-browser backend + document.write).
   await page.waitForFunction(() => !!document.getElementById('sap-ui-bootstrap'), null, { timeout: 90000 });
 
-  // UI5 loaded from the CDN and the component initialized with the backend
-  // page's component data (Component.init sets checkLocal from it).
-  await page.waitForFunction(`(${frontendState})()?.checkLocal === true`, null, { timeout: 90000 });
+  // UI5 loaded from the CDN, the frontend bundle came out of the in-browser
+  // backend (the script override in app/web.mjs) and its component started.
+  await page.waitForFunction(`!!(${frontendState})()`, null, { timeout: 90000 });
 
   // The first POST roundtrip through the in-browser backend completed
   // (Server.responseSuccess stores the parsed response on the context state).
   await page.waitForFunction(`!!(${frontendState})()?.oResponse`, null, { timeout: 90000 });
+
+  // ...and the view it answered is on the page: the startup app's "Check".
+  await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeVisible({ timeout: 90000 });
 });
 
 // Regression test for the draft save/load cycle: the first roundtrip
