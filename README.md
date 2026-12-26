@@ -67,7 +67,7 @@ npm run serve:express
 npm run build:web
 ```
 
-The bundle contains no static frontend copy: at runtime `app/web.mjs` initializes the transpiled backend, issues an in-memory HTTP GET against it (the same `z2ui5_cl_ui5_http_handler` GET that serves real systems, including the `sap.ui.require.preload` of the complete current UI5 frontend) and `document.write`s the returned page. Frontend and backend are therefore always the same abap2UI5 commit, the release `@abap2ui5/node-runtime` was built from. The backend's Content-Security-Policy meta tag is stripped from the written page — it is designed for server-served deployments (no `unsafe-eval`/`wasm-unsafe-eval`) and would break the wasm/eval-based in-browser runtime while protecting nothing here.
+The bundle contains no static frontend copy: at runtime `app/web.mjs` initializes the transpiled backend, issues an in-memory HTTP GET against it (the same `z2ui5_cl_ui5_http_handler` GET that serves real systems) and `document.write`s the returned page. The frontend bundle that page loads (`?z2ui5-bundle=...`) is answered by the transpiled backend too, through a script override in `app/web.mjs`. Frontend and backend are therefore always the same abap2UI5 commit, the release `@abap2ui5/node-runtime` was built from. The backend's Content-Security-Policy meta tag is stripped from the written page — it is designed for server-served deployments (no `unsafe-eval`/`wasm-unsafe-eval`) and would break the wasm/eval-based in-browser runtime while protecting nothing here.
 
 Test the build locally (webpack-dev-server HMR does not work with the `document.write` boot):
 
@@ -114,8 +114,6 @@ should be on the site has to be produced here.
 
 ### Limitations & Todo
 * Every sample has to transpile: the transpile checks the samples against the framework, so one that needs a real SAP system fails the build and has to stay out of the pinned commit's `src/`
-* `src/99` of abap2UI5 (the frozen legacy package) is not part of the build. `ci/transpile.mjs` leaves it out of the transpile (all but `z2ui5_if_exit`). Should a sample ever need one of those classes again, the fix belongs in the sample — `src/99` is on abap2UI5's removal plan and will not be there forever
-* A known upstream [@abaplint/transpiler](https://github.com/abaplint/transpiler) issue makes `check_on_init( )` always false in the transpiled backend (interface attributes read through an interface-typed reference resolve to a missing JS property), so backend-built view XML may not be returned even though the roundtrip succeeds
 
 ### Credits
 * abaplint, open-abap, express-icf-shim, webpacking by [larshp](https://github.com/larshp)

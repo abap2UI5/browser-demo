@@ -28,23 +28,23 @@
   },
   "homepage": "https://github.com/abap2UI5/browser-demo#readme",
   "devDependencies": {
-    "@abap2ui5/node-runtime": "1.150.0",
-    "@abaplint/transpiler-cli": "2.14.33",
-    "@noble/hashes": "^2.4.0",
-    "@playwright/test": "^1.64.0",
-    "@types/node": "^22.20.5",
+    "@abap2ui5/node-runtime": "1.152.0",
+    "@abaplint/transpiler-cli": "2.14.41",
+    "@noble/hashes": "^2.5.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
     "buffer": "^6.0.3",
     "copy-webpack-plugin": "^14.0.0",
     "express": "^5.3.0",
     "html-webpack-plugin": "^5.6.8",
     "path-browserify": "^1.0.1",
     "process": "^0.11.10",
-    "sql.js": "^1.14.2",
+    "sql.js": "^1.17.0",
     "terser-webpack-plugin": "^5.6.1",
     "web-encoding": "^1.1.5",
-    "webpack": "^5.111.1",
-    "webpack-cli": "^7.2.3",
-    "webpack-dev-server": "^6.0.0"
+    "webpack": "^5.114.4",
+    "webpack-cli": "^8.0.0",
+    "webpack-dev-server": "^6.4.1"
   },
   "engines": {
     "node": ">=22"

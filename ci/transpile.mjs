@@ -16,7 +16,7 @@
  *      records, once, under ./deps (a folder per commit)
  *   2. the package's own transpile config - the samples and downport/ as the
  *      two inputs, the unit tests switched on by its `unitTests` (from
- *      1.149.0 on) - with the source maps and the exclusion below added
+ *      1.149.0 on) - with the source maps added
  *   3. the transpiler the package names (@abaplint/transpiler-cli, pinned to
  *      exactly that version in package.json - another one is refused)
  *
@@ -38,16 +38,6 @@ const RUNTIME = "@abap2ui5/node-runtime";
 const pins = JSON.parse(fs.readFileSync(new URL("./pins.json", import.meta.url), "utf8"));
 const SAMPLES = path.join(ROOT, pins.sources.samples.dir, "src");
 const OUTPUT = path.join(ROOT, "output");
-
-// abap2UI5's src/99 is its frozen legacy package (z2ui5_cl_xml_view, the old
-// z2ui5_cl_util, ...): nothing in the framework proper or in the samples
-// uses it, and it is a sixth of the bundle (1.5 of 9.3 MiB, measured on
-// 1.149.0; 2.9 of 11.4 MiB on 1.148.0). One object in it is not dead weight: z2ui5_cl_ui5_user_exit still
-// declares a reference of type z2ui5_if_exit, the superseded exit name
-// upstream keeps working - so that interface stays, and nothing else. The
-// transpile checks the syntax of everything it reads, so a sample or a
-// framework class that needs more of src/99 fails the build by name.
-const LEGACY = "[\\\\/]downport[\\\\/]99[\\\\/](?!package\\.devc\\.xml$|z2ui5_if_exit\\.)";
 
 function fail(message) {
   console.error(`build: ${message}`);
@@ -104,7 +94,6 @@ try {
     unitTests: true,
   });
   config.write_source_map = true;
-  config.exclude_filter = [LEGACY];
   const configFile = path.join(ROOT, "ci", "abap_transpile.run.json");
   fs.writeFileSync(configFile, JSON.stringify(config, null, 2) + "\n");
   transpile({cwd: ROOT, config: path.relative(ROOT, configFile), log: (line) => console.log(line)});
