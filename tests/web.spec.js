@@ -5,11 +5,6 @@ const { test, expect } = require('@playwright/test');
 // bundle boots the transpiled ABAP backend in the browser, fetches the
 // frontend HTML from it and document.writes it. Runs against the static
 // build server (srv/serve_build.mjs) via the chromium-web project.
-//
-// Deliberately no assertion on rendered view content: a known upstream
-// @abaplint/transpiler issue makes check_on_init() always false in the
-// transpiled backend, so it may not return view XML even though the
-// roundtrip itself succeeds.
 
 // The frontend state of the page's app. Read through UI5's component
 // registry, because there is no page-wide handle: the state hangs on a

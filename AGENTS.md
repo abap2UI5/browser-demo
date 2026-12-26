@@ -66,19 +66,6 @@ framework, in a browser - is what `npm test` and the smoke judge.
 Each of these was paid for with a broken deploy. The full story is in the
 comment at the code; this list exists so nobody deletes one without reading it.
 
-- **The `exclude_filter` in `ci/transpile.mjs`, and the one interface it
-  lets through.** The package's `downport/` carries abap2UI5's frozen legacy
-  package `src/99` (`z2ui5_cl_xml_view`, the old `z2ui5_cl_util`, ...).
-  Nothing in the framework proper or in the samples uses it and it is 1.5 MiB
-  of the bundle (9.3 against 7.9 MiB on 1.149.0, where upstream has thinned
-  the package out; 11.4 against 8.5 MiB on 1.148.0), so the transpile leaves
-  it out - except `z2ui5_if_exit`: `z2ui5_cl_ui5_user_exit` still declares a
-  reference of that type, because upstream keeps the superseded exit name
-  working. Dropping the whole folder broke every scheduled build from
-  2026-08-22 on. The transpile checks the syntax of all it reads, so a sample
-  that needs more of `src/99` fails the build by name; the fix belongs in the
-  sample. When upstream deletes `z2ui5_if_exit`, the exception goes with it.
-
 - **The exact pin of `@abaplint/transpiler-cli`** (`package.json`). It is the
   version `@abap2ui5/node-runtime` was built with (`abap2ui5.transpiler` in
   its `package.json`), and the package pins the `@abaplint/runtime` that
@@ -140,6 +127,9 @@ comment at the code; this list exists so nobody deletes one without reading it.
 Listed so nobody rebuilds one of them from the git history without knowing
 why it is gone:
 
+- The `exclude_filter` in `ci/transpile.mjs` kept abap2UI5's frozen legacy
+  package `src/99` out of the bundle. `@abap2ui5/node-runtime` 1.152.0 no
+  longer carries that package, so there is nothing left to exclude.
 - `ci/patch_diss_oref.mjs` patched the framework's source before the
   downport, so `dissolve( )` would not walk from an app's `CLIENT` into the
   framework core (the draft save then cleared the core's `MT_ATTRI`, "LOOP at

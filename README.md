@@ -114,8 +114,6 @@ should be on the site has to be produced here.
 
 ### Limitations & Todo
 * Every sample has to transpile: the transpile checks the samples against the framework, so one that needs a real SAP system fails the build and has to stay out of the pinned commit's `src/`
-* `src/99` of abap2UI5 (the frozen legacy package) is not part of the build. `ci/transpile.mjs` leaves it out of the transpile (all but `z2ui5_if_exit`). Should a sample ever need one of those classes again, the fix belongs in the sample — `src/99` is on abap2UI5's removal plan and will not be there forever
-* A known upstream [@abaplint/transpiler](https://github.com/abaplint/transpiler) issue makes `check_on_init( )` always false in the transpiled backend (interface attributes read through an interface-typed reference resolve to a missing JS property), so backend-built view XML may not be returned even though the roundtrip succeeds
 
 ### Credits
 * abaplint, open-abap, express-icf-shim, webpacking by [larshp](https://github.com/larshp)
